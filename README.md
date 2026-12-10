@@ -12,6 +12,8 @@ Built on open-autoDM by Harshith Gangone (MIT) — this
 repo is the open core that powers the hosted OpenDM service, with our engine
 improvements given back.
 
+![OpenDM comment-to-DM flow](docs/assets/demo.gif)
+
 ## Features
 
 - **Comment-to-DM** for Instagram and Facebook Pages: keyword triggers
