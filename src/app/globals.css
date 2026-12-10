@@ -1,0 +1,632 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Open Caption design language — adopted 2026-11-09 by owner
+ * directive ("Open Caption style adopt": the owner pointed at the
+ * Open Caption site and ordered the same style AND animation
+ * concepts for Open AutoDM, copy/content unchanged).
+ *
+ * DARK THEME — owner directive 2026-11-10 ("Poori site bhi dark
+ * kar do"): the whole site now runs the dark system the owner
+ * approved on Open Caption the same night — warm near-black
+ * #141412 ground, #1C1C1A / #232320 surfaces, cream #FFFFEB text,
+ * and the logo accents (pink #EC4899, emerald #34D399, orange
+ * #F97316). This supersedes the cream/light restyle of 2026-11-09.
+ * Type and every animation concept are unchanged.
+ *
+ * LIGHT MODE — owner directive 2026-12-06 (add a light mode
+ * toggle): the site now has a real light theme behind a
+ * toggle, dark staying the default. :root carries the light
+ * tokens (warm paper ground, near-black ink, same brand accents);
+ * .dark carries the dark tokens above. next-themes (attribute
+ * "class", storage key "opendm-theme") flips the .dark class on
+ * <html>; a pre-paint script in the root layout sets it before
+ * first paint so there is no flash. The @theme sand scale stays
+ * the dark-inverted scale (one deliberate dark code block in the
+ * Setup Wizard uses it) — semantic surfaces all flow through the
+ * --background/--card/--muted tokens, which flip per theme.
+ */
+
+@theme {
+  /* Reference palette (dark roles) */
+  --color-major: #141412;
+  --color-side: #F97316;
+  --color-emerald-accent: #34D399;
+  --color-orange-accent: #F97316;
+  --color-obsidian: #1A1A1A;
+  --color-muted-beige: #E4E4D0;
+
+  /* Warm neutral scale, inverted for the dark theme (near-black ->
+     cream): the 2026-11-09 light scale read backwards, with the
+     approved dark surface steps #1C1C1A / #232320 / #2E2E2A slotted
+     in at the dark end. */
+  --color-sand-50: #141412;
+  --color-sand-100: #1C1C1A;
+  --color-sand-200: #232320;
+  --color-sand-300: #2E2E2A;
+  --color-sand-400: #4C4C47;
+  --color-sand-500: #6E6E67;
+  --color-sand-600: #8C8C83;
+  --color-sand-700: #A9A99C;
+  --color-sand-800: #D2D2BF;
+  --color-sand-900: #FFFFEB;
+
+  /* Pure white is remapped to cream (as in the reference) so stray
+     bg-white / text-white classes stay on-palette: on the dark
+     theme these utilities live on already-dark surfaces (phone
+     mockups, switch knobs, the debug panel) where cream is the
+     correct ink. */
+  --color-white: #FFFFEB;
+
+  --color-primary-base: #F97316;
+  --color-secondary-base: #34D399;
+  --color-danger-base: #EF4444;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-heading: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-accent: var(--font-accent-sys), Georgia, serif;
+  /* Mono survives only as a system stack for code/IDs (webhook URLs,
+     spec labels) — no mono webfont is loaded any more. */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Reference radii: cards sit at 2rem; anything up to ~64px tall
+     (buttons, inputs, chips, banners) becomes a true pill. */
+  --radius: 2rem;
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-xl: 2rem;
+  --radius-2xl: 2.5rem;
+  --radius-3xl: 3rem;
+
+  /* Elevation on dark (2026-11-10): depth comes from black shadows
+     plus the surface steps and hairlines — the warm sand-tinted
+     shadows of the light theme would be invisible here. The
+     generic shadow scale is remapped onto the same values so
+     existing shadow-* classes deepen too. */
+  --shadow-sand-soft: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  --shadow-sand-deep: 0 2px 4px rgba(0, 0, 0, 0.4), 0 24px 64px -24px rgba(0, 0, 0, 0.65);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.38), 0 16px 40px -16px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.4), 0 24px 64px -24px rgba(0, 0, 0, 0.65);
+  --shadow-xl: 0 4px 8px rgba(0, 0, 0, 0.42), 0 32px 80px -24px rgba(0, 0, 0, 0.7);
+  --shadow-2xl: 0 4px 8px rgba(0, 0, 0, 0.45), 0 40px 96px -24px rgba(0, 0, 0, 0.75);
+
+  /* Reference motion tokens */
+  --animate-fade-in-up: fade-in-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-subtle-float: subtle-float 6s ease-in-out infinite;
+  --animate-caption-pop: caption-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-marquee-slow: marquee-left 28s linear infinite;
+}
+
+:root {
+  /* LIGHT — warm paper ground, near-black ink (owner directive
+     2026-12-06: light mode behind a toggle, dark stays default).
+     Contrast: ink on ground ~16.5:1, muted #5C5C55 on ground
+     ~7.3:1 and on card ~7:1 — secondary text clears AA (4.5:1)
+     on every surface. Brand accents are identical in both
+     themes; primary/accent foregrounds stay obsidian so gradient
+     buttons keep dark text. */
+  color-scheme: light;
+  --background: #FAF9F5;
+  --foreground: #17171A;
+
+  --card: #FFFFFF;
+  --card-foreground: #17171A;
+
+  --popover: #FFFFFF;
+  --popover-foreground: #17171A;
+
+  --primary: #F97316;
+  --primary-foreground: #1A1A1A;
+
+  --secondary: #34D399;
+  --secondary-foreground: #1A1A1A;
+
+  --muted: #F0EFE9;
+  --muted-foreground: #5C5C55;
+
+  --accent: #EC4899;
+  --accent-foreground: #1A1A1A;
+
+  /* The light theme's red (was #DC2626 before the dark-only
+     pass); white text holds 4.6:1 on it. */
+  --destructive: #DC2626;
+  --destructive-foreground: #FFFFFF;
+
+  --border: #E4E3DB;
+  --input: #E4E3DB;
+  --ring: #F97316;
+
+  /* Placeholder ink: darker than the dark theme's, so it stays
+     readable on white inputs (~5.2:1). */
+  --placeholder: #6E6E67;
+}
+
+.dark {
+  /* DARK - warm near-black ground, cream ink (owner directive
+     2026-11-10). Contrast, verified numerically (2026-11-13
+     contrast lift): cream on ground 18.2:1, on card 18.5:1, on
+     muted 15.6:1; muted #D6D6DE on ground 12.8:1, on card 12.9:1,
+     on muted 10.9:1 — secondary text clears AA (4.5:1) on every
+     surface, and stays readable at 70% opacity (6.7:1 on ground). */
+  color-scheme: dark;
+  --background: #141412;
+  --foreground: #FFFFEB;
+
+  --card: #121215;
+  --card-foreground: #FFFFEB;
+
+  --popover: #232320;
+  --popover-foreground: #FFFFEB;
+
+  --primary: #F97316;
+  --primary-foreground: #1A1A1A;
+
+  --secondary: #34D399;
+  --secondary-foreground: #1A1A1A;
+
+  --muted: #232320;
+  --muted-foreground: #D6D6DE;
+
+  --accent: #EC4899;
+  --accent-foreground: #1A1A1A;
+
+  /* One step brighter than the light theme's #DC2626 so the token
+     also works as text on the dark ground (4.9:1) while its
+     obsidian foreground pairing holds 4.7:1. */
+  --destructive: #EF4444;
+  --destructive-foreground: #1A1A1A;
+
+  --border: #2F2F37;
+  --input: #2F2F37;
+  --ring: #F97316;
+
+  --placeholder: #CFCFD8;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* ── Contrast guards (2026-11-13 site-wide contrast lift) ────────
+   Unlayered on purpose: Tailwind v4 puts its preflight
+   (::placeholder = 50% currentColor) and its disabled:opacity-*
+   utilities in @layer base / utilities, and unlayered author CSS
+   wins over any layered rule, so these hold without !important. */
+
+/* Placeholders: preflight renders them at 50% of the input's text
+   colour (3.1:1 on muted surfaces when the input text is muted,
+   5.3:1 at best) — the "very faint" placeholder everywhere. A
+   solid theme-aware --placeholder still reads as a placeholder
+   (dimmer than typed ink): #CFCFD8 at 11.9:1 on the dark ground,
+   #6E6E67 at ~5.2:1 on white inputs in light mode. */
+::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+
+/* Disabled buttons: disabled:opacity-50/60 fades label and pill
+   together toward the page ground (Update password read
+   grey-on-grey). Capping the fade at 0.85 keeps the label
+   ≥ 11:1 against its own pill while the button still reads
+   dimmed next to its enabled state. */
+button:disabled {
+  opacity: 0.85;
+}
+
+/* The accent type: every emphasised word (<em>, .italic) and the
+   .font-accent utility is set in Instrument Serif Italic, never a
+   synthetic slant of the sans (reference rule, adopted 2026-11-09). */
+em,
+.italic,
+.font-accent {
+  font-family: var(--font-accent-sys), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0;
+}
+
+/* The one warm thread - solid brand orange (UI fix port: the
+   Instagram sunset gradient ending in purple is gone; purple
+   gradients are on the design ban list, so the thread and rings
+   are flat #F97316 now). No call sites on the preview line yet. */
+.ig-thread {
+  background-color: #F97316;
+}
+.ig-ring {
+  background-color: #F97316;
+}
+
+/* Text selection takes the logo pink (theme rework 2026-12-01). */
+::selection {
+  background: #EC4899;
+  color: #1A1A1A;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Eyebrow / micro label: uppercase, letter-spaced — now set in the
+   sans (Plus Jakarta Sans) like the reference's eyebrows; hierarchy
+   still comes from size and colour, not from a second family. */
+.micro-label {
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+@keyframes fade-in-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes subtle-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes caption-pop { 0% { opacity: 0; transform: scale(0.85); } 100% { opacity: 1; transform: scale(1); } }
+
+/* ── Conic-gradient rotating border pill (reference motif) ──────
+   Razor-thin 1px animated ring in the palette colours around the
+   primary CTA. Driven by the @property --angle technique so the
+   rotation is a real animated gradient, not a spinning box. */
+@property --angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes rotate-conic {
+  to {
+    --angle: 360deg;
+  }
+}
+
+.conic-glow-pill {
+  position: relative;
+  border-radius: 9999px;
+  padding: 1px;
+  background: transparent;
+  z-index: 1;
+}
+/* in the components layer so utilities (hidden, sm:block, w-full…) can override it */
+@layer components {
+  .conic-glow-pill { display: inline-flex; }
+}
+
+.conic-glow-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(from var(--angle), #F97316, #34D399, #EC4899, #FFFFEB, #F97316);
+  animation: rotate-conic 3s linear infinite;
+  z-index: -1;
+}
+
+/* ── Gradient text sweep (reference motif) ──────────────────────
+   Foreground -> orange -> emerald (2026-11-10: the sweep's anchor stop
+   was obsidian in the light theme; on the dark ground cream takes
+   its place so the anchor stays visible). Since the 2026-12-06
+   light mode, the anchor is var(--foreground) — cream in dark,
+   near-black in light — so the sweep reads in both themes.
+   Never purple: the sweep is the hero accent word's living colour. */
+@keyframes text-sweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.gradient-text-sweep {
+  background: linear-gradient(90deg, var(--foreground), #F97316, #34D399, var(--foreground));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: text-sweep 4s ease infinite;
+}
+
+/* ── Marquee (reference: 28s linear, duplicated content) ─────── */
+@keyframes marquee-left {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+/* ── Keyword ticker (landing, design pass round 4, 2026-11-08) ─────
+   A slow, linear marquee of real automation moments (keyword ->
+   outcome, plus the shipped safety facts). Pure CSS: the track
+   is two copies of one list translating -50%, so the loop is
+   seamless. Retimed 2026-11-09 to the reference marquee pace
+   (28s, was 42s). Under prefers-reduced-motion the track is
+   static and the first copy simply reads as a spec strip. */
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.ticker-track {
+  animation: ticker-scroll 28s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
+}
+
+/* ── Brand wave (reference logo motif) ──────────────────────────
+   The three bars, bouncing: the "something is happening" animation
+   used by the page-level loaders. Transform-only. */
+@keyframes ce-wave { 0%, 100% { transform: scaleY(0.28); } 45% { transform: scaleY(1); } 70% { transform: scaleY(0.6); } }
+.ce-wave { display: inline-flex; align-items: flex-end; }
+.ce-wave > span { display: block; height: 100%; transform-origin: 50% 100%; border-radius: 999px; animation: ce-wave 0.95s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.ce-wave > span:nth-child(2) { animation-delay: 0.14s; }
+.ce-wave > span:nth-child(3) { animation-delay: 0.28s; }
+
+/* ── Custom scrollbar (reference flavour) ───────────────────────
+   Theme-aware since the 2026-12-06 light mode: the track follows
+   the page ground, the thumb is the brand orange (pink on hover). */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #F97316;
+  border: 2px solid var(--background);
+  border-radius: 6px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #EC4899;
+}
+
+/* Open AutoDM loader bar - an orange segment slides across the track.
+   Indeterminate: no fake percentage, it just shows work is happening. */
+@keyframes loader-bar {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+.loader-bar {
+  animation: loader-bar 1.4s ease-in-out infinite;
+}
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .conic-glow-pill::before, .gradient-text-sweep, .animate-subtle-float, .animate-caption-pop, .animate-marquee-slow, .ce-wave > span { animation: none !important; }
+}
+
+/* ── Hero entrance (reference [data-hero] system, adopted
+   2026-11-09) ───────────────────────────────────────────────────
+   Pure CSS, so hydration can never reset it. Words rise masked,
+   one by one; the accent word then runs the text sweep; sub, CTAs
+   and proof fade in after. When the brand intro plays
+   (<html data-intro="play">) the sequence is held until the intro
+   exits (html.ce-out), then released as the sheet lifts. On
+   coarse pointers the sub/CTA show at first paint. */
+:root { --hero-at: 60ms; }
+html[data-intro="play"] { --hero-at: 240ms; }
+html[data-intro="play"]:not(.ce-out) [data-hero] { animation-play-state: paused !important; }
+.hero-mask { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+[data-hero="word"] { display: inline-block; animation: hero-up 1.1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--hero-at) + var(--hero-d, 0ms)) both; }
+[data-hero="word2"] { display: inline-block; animation: hero-up 1.1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--hero-at) + var(--hero-d, 0ms)) both, text-sweep 4s ease calc(var(--hero-at) + 1.3s) infinite; }
+[data-hero="sub"] { animation: hero-fade-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--hero-at) + 340ms) both; }
+[data-hero="cta"] { animation: hero-fade-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--hero-at) + 460ms) both; }
+[data-hero="points"] { animation: hero-fade-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--hero-at) + 560ms) both; }
+[data-hero="stream"] { animation: hero-stream 1.5s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--hero-at) + 380ms) both, subtle-float 6s ease-in-out calc(var(--hero-at) + 1.9s) infinite; }
+@media (pointer: coarse) { [data-hero="sub"], [data-hero="cta"] { animation: none; } }
+@keyframes hero-up { from { transform: translateY(110%); } to { transform: none; } }
+@keyframes hero-fade-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes hero-stream { from { opacity: 0; transform: translateY(48px) scale(0.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-hero] { animation: none !important; }
+}
+
+/* ── Brand intro sheet (reference concept, adopted 2026-11-09) ──
+   A brief sheet with the wordmark, shown once per session on the
+   landing only (see components/home/intro.ts). The sheet follows
+   the page ground in both themes (var(--background)) since the
+   2026-12-06 light mode. It is
+   display:none unless the pre-paint script set data-intro="play",
+   its content starts when .ce-go lands (fonts painted), and the
+   sheet lifts on .ce-out — the script forces .ce-out on a cap, so
+   the page can never be trapped under it. */
+.oadm-intro { display: none; position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+html[data-intro="play"] .oadm-intro { display: block; }
+.oadm-intro [data-sheet] { position: absolute; inset: 0; background: var(--background); pointer-events: auto; }
+html.ce-out .oadm-intro [data-sheet] { pointer-events: none; }
+.oadm-intro [data-inner] { animation: fade-in-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+html:not(.ce-go) .oadm-intro [data-inner] { animation-play-state: paused; }
+html.ce-out .oadm-intro [data-inner] { animation: intro-inner-out 0.3s ease-in both; }
+html.ce-out .oadm-intro [data-sheet] { animation: intro-sheet 0.6s cubic-bezier(0.87, 0, 0.13, 1) 0.05s both; }
+@keyframes intro-inner-out { to { opacity: 0; transform: translateY(-24px); } }
+@keyframes intro-sheet { to { transform: translateY(calc(-100% - 16vh)); } }
+@media (prefers-reduced-motion: reduce) {
+  .oadm-intro { display: none !important; }
+}
+
+/* ── Intro workflow strip (owner feedback 2026-11-10 ~02:44 IST) ──
+   The sheet's content is a horizontal workflow strip
+   (components/home/IntroWorkflow.tsx): three panels — Comment →
+   AutoDM → DM — spanning the sheet and entering ONE BY ONE from
+   the left, with dashed connectors that light up as the flow
+   advances; the compact centered card before it ("sirf beech me
+   chota sa box") was rejected as too basic. All pieces are keyed
+   to the sheet's .ce-go gate exactly like [data-inner] above and
+   hold their end state (fill both); the last panel lands at
+   ~1.95s, just before the gate script forces .ce-out at 2100ms.
+   On small screens the strip stacks vertically: panels slide
+   down in the same order and the connectors run top→bottom.
+   Reduced-motion visitors never see the sheet (kill-switch
+   above + intro.ts), so no per-piece guard is needed. */
+.intro-flow-panel { opacity: 0; }
+html.ce-go .intro-flow-panel-1 { animation: intro-panel-in-x 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both; }
+html.ce-go .intro-flow-panel-2 { animation: intro-panel-in-x 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.75s both; }
+html.ce-go .intro-flow-panel-3 { animation: intro-panel-in-x 0.4s cubic-bezier(0.16, 1, 0.3, 1) 1.45s both; }
+@media (max-width: 767px) {
+  html.ce-go .intro-flow-panel-1 { animation-name: intro-panel-in-y; }
+  html.ce-go .intro-flow-panel-2 { animation-name: intro-panel-in-y; }
+  html.ce-go .intro-flow-panel-3 { animation-name: intro-panel-in-y; }
+}
+@keyframes intro-panel-in-x { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
+@keyframes intro-panel-in-y { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+.intro-flow-chip { display: inline-block; }
+html.ce-go .intro-flow-chip { animation: intro-chip-pop 0.45s ease-in-out 0.5s both; }
+@keyframes intro-chip-pop { 0% { transform: scale(1); } 45% { transform: scale(1.22); } 100% { transform: scale(1); } }
+/* Connectors: a dim dashed track; the fill draws over it in the
+   primary colour just before the next panel enters, and the
+   arrow head fades in coloured at the draw's end. */
+html:not(.ce-go) .intro-flow-link { opacity: 0; }
+.intro-flow-track { background-image: repeating-linear-gradient(to right, var(--border) 0 6px, transparent 6px 12px); }
+@media (max-width: 767px) {
+  .intro-flow-track { background-image: repeating-linear-gradient(to bottom, var(--border) 0 6px, transparent 6px 12px); }
+}
+.intro-flow-fill { position: absolute; inset: 0; opacity: 0; }
+.intro-flow-fill-h { background-image: repeating-linear-gradient(to right, var(--primary) 0 6px, transparent 6px 12px); transform-origin: left center; }
+.intro-flow-fill-v { background-image: repeating-linear-gradient(to bottom, var(--primary) 0 6px, transparent 6px 12px); transform-origin: center top; }
+html.ce-go .intro-flow-link-1 .intro-flow-fill-h { animation: intro-draw-x 0.3s linear 0.5s both; }
+html.ce-go .intro-flow-link-2 .intro-flow-fill-h { animation: intro-draw-x 0.3s linear 1.2s both; }
+html.ce-go .intro-flow-link-1 .intro-flow-fill-v { animation: intro-draw-y 0.3s linear 0.5s both; }
+html.ce-go .intro-flow-link-2 .intro-flow-fill-v { animation: intro-draw-y 0.3s linear 1.2s both; }
+@keyframes intro-draw-x { from { opacity: 1; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }
+@keyframes intro-draw-y { from { opacity: 1; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
+.intro-flow-head { color: var(--muted-foreground); opacity: 0.35; }
+html.ce-go .intro-flow-link-1 .intro-flow-head { animation: intro-head-in 0.25s ease 0.78s both; }
+html.ce-go .intro-flow-link-2 .intro-flow-head { animation: intro-head-in 0.25s ease 1.48s both; }
+@keyframes intro-head-in { from { opacity: 0.35; color: var(--muted-foreground); } to { opacity: 1; color: var(--primary); } }
+
+/* ── Scroll morph reveals (ScrollMorph) ─────────────────────────────
+   Ported from SwitchRoute's live V2 "Scale-Up Rotate" (PR #64):
+   blocks start smaller, lower and tilted and settle to full size
+   and level. The hidden state only exists on elements tagged by JS
+   (.morph-reveal is added by the ScrollMorph component), so no-JS /
+   prerendered output always shows content. Reduced motion switches
+   the whole system off below.
+   Fail-visible tuning (2026-11-09, live-QA fix): the start state is
+   now NEAR-visible (opacity 0.3, translateY(12px) scale(0.94)
+   rotate(-1.5deg), ~0.5s) instead of opacity 0 at scale(0.78) —
+   the morph read is preserved, but content stays readable even if
+   a reveal is delayed or never fires. */
+.morph-reveal {
+  opacity: 0.3;
+  transform: translateY(12px) scale(0.94) rotate(-1.5deg);
+  transform-origin: center center;
+  transition:
+    opacity 0.45s ease,
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: transform, opacity;
+}
+
+.morph-reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* After the reveal, hand the transition over to the card hover rule so
+   cards respond instantly instead of replaying the morph curve. */
+.morph-reveal.is-settled {
+  transition-delay: 0ms;
+  transition: border-color 0.18s ease;
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .morph-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ── Card hover ─────────────────────────────────────────────────────
+   Unslop pass: no lift, no colored shadow on hover - a card answers
+   with a quiet border step only. Depth comes from surface steps
+   and hairlines; the morph reveal keeps owning transform while a
+   card is mid-reveal. */
+main .bg-card {
+  transition: border-color 0.18s ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  main .bg-card:hover {
+    border-color: color-mix(in srgb, var(--foreground) 18%, var(--border));
+  }
+  main .bg-card.morph-reveal:not(.is-settled):hover {
+    border-color: var(--border);
+  }
+}

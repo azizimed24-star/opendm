@@ -1,0 +1,20 @@
+# Cloudflare Workers Static Assets header rules (SiteOne audit
+# 2026-12-04: the 64 _next/static JS/CSS/font assets served
+# `Cache-Control: public, max-age=0, must-revalidate` and revalidated
+# on every load). Every file under /_next/static carries a content
+# hash in its name, so immutable long-term caching is safe: a new
+# build produces new filenames and the old ones are never reused.
+# The public/ images have no hash in the URL, so they get a 7-day
+# cache WITHOUT immutable: a week of staleness at most if a file is
+# replaced, and the audit's "< 1 day" short-cache flag is cleared.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/images/*
+  Cache-Control: public, max-age=604800
+
+/logo.svg
+  Cache-Control: public, max-age=604800
+
+/logo-1024.png
+  Cache-Control: public, max-age=604800

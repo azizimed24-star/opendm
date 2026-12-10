@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# opennext / cloudflare
+.open-next/
+.wrangler/
+wrangler.jsonc
+wrangler.*.jsonc
+!wrangler.example.jsonc
+
+# env - NEVER commit real secrets
+.env
+.env.*
+!.env.example
+
+# misc
+.DS_Store
+*.tsbuildinfo
+
+# supabase local
+supabase/.temp/
+supabase/.branches/

@@ -1,0 +1,31 @@
+// Cloudflare Workers config template — copy to wrangler.jsonc and fill
+// in your own values before deploying with `npm run cf:deploy`.
+// Vercel deployments ignore this file. wrangler.jsonc is gitignored.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "opendm",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-03-25",
+  "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
+  "keep_vars": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Secrets are never stored in this file. Set each one with:
+  //   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+  //   npx wrangler secret put TOKEN_ENCRYPTION_KEY
+  //   npx wrangler secret put CRON_SECRET
+  "secrets": {
+    "required": [
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "TOKEN_ENCRYPTION_KEY",
+      "CRON_SECRET"
+    ]
+  },
+  "vars": {
+    "NEXT_PUBLIC_APP_URL": "https://your-deployment-url.example.com",
+    "NEXT_PUBLIC_SUPABASE_URL": "https://YOUR-PROJECT-REF.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "your_anon_key_here"
+  }
+}

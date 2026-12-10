@@ -1,0 +1,163 @@
+/**
+ * Instagram Business Login OAuth helpers.
+ *
+ * Uses instagram.com/oauth/authorize - NOT Facebook's dialog/oauth. This
+ * yields an Instagram User Access Token, which is what the Instagram API
+ * with Instagram Login requires for DMs and comment management.
+ *
+ * Hard-won facts preserved from the original build:
+ *  - The code→token exchange MUST be multipart/form-data (FormData). Meta's
+ *    docs use curl -F; x-www-form-urlencoded fails silently.
+ *  - Short-lived token (1h) → long-lived (60d) via graph.instagram.com.
+ *  - page_id does not exist under Instagram Business Login - never expect it.
+ *  - A wrong client_secret surfaces as a misleading "redirect_uri not
+ *    identical" error from Meta.
+ */
+
+import { SignJWT, jwtVerify } from 'jose';
+import { getEnv } from '@/lib/env';
+import { randomToken } from '@/lib/crypto';
+import type { IgShortLivedTokenResponse, IgLongLivedTokenResponse, IgUserProfile } from '@/lib/types';
+
+const IG_OAUTH_URL = 'https://www.instagram.com/oauth/authorize';
+const IG_TOKEN_URL = 'https://api.instagram.com/oauth/access_token';
+const IG_LONG_LIVED_URL = 'https://graph.instagram.com/access_token';
+const IG_GRAPH_BASE = 'https://graph.instagram.com';
+
+/** Scopes required for AutoDM (Instagram Business Login permission names). */
+export const REQUIRED_SCOPES = [
+  'instagram_business_basic',
+  'instagram_business_manage_messages',
+  'instagram_business_manage_comments',
+].join(',');
+
+// ── CSRF state JWT ──────────────────────────────────────────────────────────
+
+function stateSecret(): Uint8Array {
+  // HMAC key derived from the deployment's encryption key - one less env var
+  // for self-hosters, and the state JWT is short-lived (10 minutes) anyway.
+  return new TextEncoder().encode(`state:${getEnv().TOKEN_ENCRYPTION_KEY}`);
+}
+
+export async function signOAuthState(
+  userId: string,
+  workspaceId?: string,
+  extraClaims: Record<string, unknown> = {}
+): Promise<string> {
+  // Phase D1: when the connect flow was started for a workspace, the
+  // workspace id rides inside the signed state so the callback can bind
+  // the account to it. The claim is only ever an assertion — the
+  // callback re-verifies membership server-side before honouring it.
+  // Legacy callers omit it and the token is exactly as before.
+  const claims: Record<string, unknown> = { userId, nonce: randomToken(8), ...extraClaims };
+  if (workspaceId) claims['workspaceId'] = workspaceId;
+  return new SignJWT(claims)
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime('10m')
+    .sign(stateSecret());
+}
+
+export async function verifyOAuthState(
+  token: string
+): Promise<{ userId: string; workspaceId?: string; pkce?: string }> {
+  const { payload } = await jwtVerify(token, stateSecret());
+  if (typeof payload['userId'] !== 'string') throw new Error('Invalid state payload');
+  // Legacy tokens (no workspaceId claim) verify exactly as before.
+  const workspaceId =
+    typeof payload['workspaceId'] === 'string' && payload['workspaceId'].length > 0
+      ? payload['workspaceId']
+      : undefined;
+  // P1-5: PKCE verifier travels as an AES-encrypted 'pkce' claim (see
+  // lib/publish/pkce.ts) — opaque to anyone reading the redirect URL.
+  const pkce =
+    typeof payload['pkce'] === 'string' && payload['pkce'].length > 0 ? payload['pkce'] : undefined;
+  return { userId: payload['userId'], ...(workspaceId ? { workspaceId } : {}), ...(pkce ? { pkce } : {}) };
+}
+
+// ── OAuth URL + token exchange ──────────────────────────────────────────────
+
+export function buildOAuthUrl(appId: string, redirectUri: string, state: string): string {
+  const params = new URLSearchParams({
+    client_id: appId,
+    redirect_uri: redirectUri,
+    scope: REQUIRED_SCOPES,
+    response_type: 'code',
+    state,
+  });
+  return `${IG_OAUTH_URL}?${params.toString()}`;
+}
+
+export async function exchangeCodeForToken(
+  code: string,
+  appId: string,
+  appSecret: string,
+  redirectUri: string
+): Promise<IgShortLivedTokenResponse> {
+  // Meta requires multipart/form-data for this endpoint
+  const form = new FormData();
+  form.append('client_id', appId);
+  form.append('client_secret', appSecret);
+  form.append('grant_type', 'authorization_code');
+  form.append('redirect_uri', redirectUri);
+  form.append('code', code);
+
+  const res = await fetch(IG_TOKEN_URL, { method: 'POST', body: form });
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(
+      `Instagram token exchange failed: ${res.status} ${body} | redirect_uri="${redirectUri}". ` +
+        'If Meta says "redirect_uri not identical", double-check your App Secret - a wrong secret produces this exact misleading error.'
+    );
+  }
+  // Meta returns either a flat object or one wrapped in `data: [ ... ]`
+  const json = (await res.json()) as IgShortLivedTokenResponse | { data?: IgShortLivedTokenResponse[] };
+  const token = 'data' in json && Array.isArray(json.data) ? json.data[0] : (json as IgShortLivedTokenResponse);
+  if (!token?.access_token) {
+    throw new Error(`Instagram token exchange returned no access_token: ${JSON.stringify(json)}`);
+  }
+  return token;
+}
+
+export async function exchangeForLongLivedToken(
+  shortLivedToken: string,
+  appSecret: string
+): Promise<IgLongLivedTokenResponse> {
+  // Only grant_type, client_secret and access_token are accepted here -
+  // extra params (e.g. client_id) make Meta reject the GET as unsupported.
+  const params = new URLSearchParams({
+    grant_type: 'ig_exchange_token',
+    client_secret: appSecret,
+    access_token: shortLivedToken,
+  });
+  const res = await fetch(`${IG_LONG_LIVED_URL}?${params.toString()}`);
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`Instagram long-lived token exchange failed: ${res.status} ${body}`);
+  }
+  return (await res.json()) as IgLongLivedTokenResponse;
+}
+
+export async function getInstagramProfile(accessToken: string): Promise<IgUserProfile> {
+  const fields = 'user_id,username,name,profile_picture_url';
+  const res = await fetch(`${IG_GRAPH_BASE}/me?fields=${fields}&access_token=${accessToken}`);
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`Instagram profile fetch failed: ${res.status} ${body}`);
+  }
+  return (await res.json()) as IgUserProfile;
+}
+
+/** Refreshes a still-valid long-lived token for another 60 days. */
+export async function refreshLongLivedToken(
+  currentToken: string
+): Promise<{ access_token: string; expires_in: number } | { error: 'invalid' | 'failed'; status: number; body: string }> {
+  const res = await fetch(
+    `${IG_GRAPH_BASE}/refresh_access_token?grant_type=ig_refresh_token&access_token=${currentToken}`
+  );
+  if (!res.ok) {
+    const body = await res.text();
+    return { error: res.status === 400 || res.status === 401 ? 'invalid' : 'failed', status: res.status, body };
+  }
+  return (await res.json()) as { access_token: string; expires_in: number };
+}

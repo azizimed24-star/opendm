@@ -1,0 +1,22 @@
+# Local development only: runs the Next.js dev server in a container.
+# You still need a Supabase project (cloud free tier or `supabase start`)
+# and a filled-in .env.local — see docs/SELF_HOSTING.md.
+# For production, deploy to Vercel or Cloudflare instead.
+services:
+  app:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install --ignore-scripts && npm run dev -- -H 0.0.0.0"
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.local
+    environment:
+      # Mock Meta sends by default in Docker dev; set MOCK_META=0 in
+      # .env.local only if you really want live Graph API calls.
+      MOCK_META: "${MOCK_META:-1}"
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+volumes:
+  node_modules:
