@@ -29,6 +29,7 @@ improvements given back.
 - **Workspaces** with member roles, if you run it for a team
 - Tokens and your Meta app secret are **AES-256-GCM encrypted** in your own
   database. Nothing leaves your infrastructure.
+- [Example automations](docs/AUTOMATION_EXAMPLES.md): Ready-to-use examples for free guides, giveaways, discount codes, webinar registrations, story-reply resources, and DM keyword menus.
 
 ## Quickstart (self-host, ~30 min)
 
